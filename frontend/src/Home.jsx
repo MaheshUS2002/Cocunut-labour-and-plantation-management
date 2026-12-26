@@ -6,9 +6,10 @@ import monkeyCoconutLogo from "./assets/monkey-coconut-logo.jpeg";
 import homeSlide1 from "./assets/home-slide-1.jpeg";
 import homeSlide2 from "./assets/home-slide-2.jpeg";
 import homeSlide3 from "./assets/home-slide-3.jpeg";
+import monkeyTruck from "./assets/monkey-truck.jpeg";
 
 function App() {
-  const heroImages = [homeSlide1, homeSlide2, homeSlide3];
+  const heroImages = [homeSlide1, homeSlide2, homeSlide3, monkeyTruck];
   const [heroImageIndex, setHeroImageIndex] = useState(0);
 
   useEffect(() => {
@@ -24,13 +25,13 @@ function App() {
       <nav className="navbar">
         <div className="logo home-logo-brand">
           <img src={monkeyCoconutLogo} alt="Monkey Coconut Traders" />
-          <span>Monkey Cocunut Traders </span>
+          <span>Monkey Coconut Traders</span>
         </div>
 
         <div className="nav-links">
           <a href="#home">Home</a>
           <a href="#about">About</a>
-          <a href="#features">Features</a>
+          <a href="#contact">Contact Us</a>
          
         </div>
 
@@ -39,7 +40,13 @@ function App() {
         </a>
       </nav>
 
-      <section className="hero" id="home">
+      <section
+        className="hero"
+        id="home"
+        style={{
+          "--hero-image": `url("${heroImages[heroImageIndex]}")`
+        }}
+      >
         <div className="hero-content">
           <span className="tag">🌱 Coconut Labour And Farm Management System</span>
 
@@ -75,20 +82,6 @@ function App() {
             <div>
               <strong>Smart</strong>
               <small>Digital Records</small>
-            </div>
-          </div>
-        </div>
-
-        <div className="hero-image">
-          <div className="image-card">
-            <img
-              src={heroImages[heroImageIndex]}
-              alt="Green tropical coconut plantation"
-            />
-          </div>
-        <div>
-            
-              <div>
             </div>
           </div>
         </div>
@@ -163,10 +156,16 @@ function App() {
         </div>
       </section>
 
+      <section className="contact-section" id="contact">
+        <span className="section-tag">CONTACT US</span>
+        <h2>Let’s Grow Your Coconut Business</h2>
+        <p>Get in touch with Monkey Coconut Traders for trading, labour and farm management support.</p>
+      </section>
+
       <footer>
         <div className="logo home-logo-brand">
           <img src={monkeyCoconutLogo} alt="Monkey Coconut Traders" />
-          <span>Monkey Cocunut Traders</span>
+          <span>Monkey Coconut Traders</span>
         </div>
         <p>
           Coconut Labour And Farm Management System

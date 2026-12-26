@@ -1,8 +1,9 @@
 import hashlib
 import os
 import secrets
+import base64
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import pymysql
@@ -93,6 +94,36 @@ class LabourAdvance(BaseModel):
     advance_date: str
     advance_time: str
     note: str = ""
+
+
+class VehicleRecord(BaseModel):
+    vehicle_name: str
+    vehicle_number: str
+    owner_name: str
+    insurance_pdf: str = ""
+    insurance_start_date: str = ""
+    insurance_close_date: str = ""
+    fc_pdf: str = ""
+    fc_start_date: str = ""
+    fc_close_date: str = ""
+    vehicle_picture: str = ""
+
+
+class VehicleExpense(BaseModel):
+    vehicle_id: int
+    expense_date: str
+    expense_amount: float
+
+
+class VehicleExpenseIds(BaseModel):
+    expense_ids: list[int]
+
+
+class CoconutDailyUpdate(BaseModel):
+    update_date: str
+    coconut_amount: float
+    daily_expense: float
+    market_amount: float
 
 
 app = FastAPI(title="Plantation Management API")
@@ -267,6 +298,86 @@ def initialize_database():
                 )
                 """
             )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS vehicles (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    vehicle_number VARCHAR(50) NOT NULL UNIQUE,
+                    vehicle_name VARCHAR(255) NULL,
+                    owner_name VARCHAR(255) NULL,
+                    insurance_pdf MEDIUMTEXT NULL,
+                    insurance_start_date VARCHAR(20) NULL,
+                    insurance_close_date VARCHAR(20) NULL,
+                    fc_pdf MEDIUMTEXT NULL,
+                    fc_start_date VARCHAR(20) NULL,
+                    fc_close_date VARCHAR(20) NULL,
+                    vehicle_picture MEDIUMTEXT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS vehicle_expenses (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    vehicle_id INT NOT NULL,
+                    expense_date VARCHAR(20) NOT NULL,
+                    expense_amount DECIMAL(12,2) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY unique_vehicle_expense (vehicle_id, expense_date, expense_amount)
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS coconut_daily_updates (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    update_date VARCHAR(20) NOT NULL UNIQUE,
+                    coconut_amount DECIMAL(12,2) NOT NULL,
+                    daily_expense DECIMAL(12,2) NOT NULL,
+                    market_amount DECIMAL(12,2) NOT NULL,
+                    day_profit DECIMAL(12,2) NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            cursor.execute(
+                "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+                "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'coconut_daily_updates'",
+                (MYSQL_DATABASE,),
+            )
+            coconut_update_columns = {row["COLUMN_NAME"] for row in cursor.fetchall()}
+            if "day_profit" not in coconut_update_columns:
+                cursor.execute(
+                    "ALTER TABLE coconut_daily_updates "
+                    "ADD COLUMN day_profit DECIMAL(12,2) NOT NULL DEFAULT 0"
+                )
+            cursor.execute(
+                "UPDATE coconut_daily_updates "
+                "SET day_profit = market_amount - (coconut_amount + daily_expense)"
+            )
+            cursor.execute(
+                "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+                "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'vehicles'",
+                (MYSQL_DATABASE,),
+            )
+            vehicle_columns = {row["COLUMN_NAME"] for row in cursor.fetchall()}
+            vehicle_additions = {
+                "vehicle_name": "VARCHAR(255) NULL",
+                "owner_name": "VARCHAR(255) NULL",
+                "insurance_pdf": "MEDIUMTEXT NULL",
+                "insurance_start_date": "VARCHAR(20) NULL",
+                "insurance_close_date": "VARCHAR(20) NULL",
+                "fc_pdf": "MEDIUMTEXT NULL",
+                "fc_start_date": "VARCHAR(20) NULL",
+                "fc_close_date": "VARCHAR(20) NULL",
+                "vehicle_picture": "MEDIUMTEXT NULL",
+            }
+            for column_name, column_definition in vehicle_additions.items():
+                if column_name not in vehicle_columns:
+                    cursor.execute(
+                        f"ALTER TABLE vehicles ADD COLUMN {column_name} {column_definition}"
+                    )
             cursor.execute(
                 "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
                 "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'farms'",
@@ -668,6 +779,260 @@ def delete_farm(farm_id: int):
             if cursor.rowcount == 0:
                 raise HTTPException(status_code=404, detail="Farm not found")
     return {"message": "Farm deleted successfully"}
+
+
+@app.post("/api/admin/vehicles")
+def add_vehicle(vehicle: VehicleRecord):
+    vehicle_number = vehicle.vehicle_number.strip().upper()
+    vehicle_name = vehicle.vehicle_name.strip()
+    owner_name = vehicle.owner_name.strip()
+    if not vehicle_number or not vehicle_name or not owner_name:
+        raise HTTPException(status_code=400, detail="Vehicle name, number and owner name are required")
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM vehicles WHERE vehicle_number=%s",
+                (vehicle_number,),
+            )
+            if cursor.fetchone():
+                raise HTTPException(status_code=409, detail="Vehicle number already exists")
+            cursor.execute(
+                "INSERT INTO vehicles "
+                "(vehicle_name, vehicle_number, owner_name, insurance_pdf, insurance_start_date, "
+                "insurance_close_date, fc_pdf, fc_start_date, fc_close_date, vehicle_picture) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    vehicle_name,
+                    vehicle_number,
+                    owner_name,
+                    vehicle.insurance_pdf,
+                    vehicle.insurance_start_date,
+                    vehicle.insurance_close_date,
+                    vehicle.fc_pdf,
+                    vehicle.fc_start_date,
+                    vehicle.fc_close_date,
+                    vehicle.vehicle_picture,
+                ),
+            )
+    return {"message": "Vehicle added successfully", "vehicle_number": vehicle_number}
+
+
+@app.get("/api/admin/vehicles")
+def list_vehicles():
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id, vehicle_name, vehicle_number, owner_name, insurance_pdf, "
+                "insurance_start_date, insurance_close_date, fc_pdf, fc_start_date, "
+                "fc_close_date, vehicle_picture, created_at "
+                "FROM vehicles ORDER BY id DESC"
+            )
+            records = cursor.fetchall()
+    return records
+
+
+@app.put("/api/admin/vehicles/{vehicle_id}")
+def edit_vehicle(vehicle_id: int, vehicle: VehicleRecord):
+    vehicle_name = vehicle.vehicle_name.strip()
+    vehicle_number = vehicle.vehicle_number.strip().upper()
+    owner_name = vehicle.owner_name.strip()
+    if not vehicle_name or not vehicle_number or not owner_name:
+        raise HTTPException(status_code=400, detail="Vehicle name, number and owner name are required")
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM vehicles WHERE vehicle_number=%s AND id<>%s",
+                (vehicle_number, vehicle_id),
+            )
+            if cursor.fetchone():
+                raise HTTPException(status_code=409, detail="Vehicle number already exists")
+            cursor.execute(
+                "UPDATE vehicles SET vehicle_name=%s, vehicle_number=%s, owner_name=%s, "
+                "insurance_pdf=%s, insurance_start_date=%s, insurance_close_date=%s, "
+                "fc_pdf=%s, fc_start_date=%s, fc_close_date=%s, vehicle_picture=%s "
+                "WHERE id=%s",
+                (
+                    vehicle_name,
+                    vehicle_number,
+                    owner_name,
+                    vehicle.insurance_pdf,
+                    vehicle.insurance_start_date,
+                    vehicle.insurance_close_date,
+                    vehicle.fc_pdf,
+                    vehicle.fc_start_date,
+                    vehicle.fc_close_date,
+                    vehicle.vehicle_picture,
+                    vehicle_id,
+                ),
+            )
+            if cursor.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Vehicle not found")
+    return {"message": "Vehicle updated successfully"}
+
+
+@app.delete("/api/admin/vehicles/{vehicle_id}")
+def delete_vehicle(vehicle_id: int):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("DELETE FROM vehicles WHERE id=%s", (vehicle_id,))
+            if cursor.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Vehicle not found")
+    return {"message": "Vehicle deleted successfully"}
+
+
+@app.post("/api/admin/vehicle-expenses")
+def add_vehicle_expense(expense: VehicleExpense):
+    if not expense.expense_date:
+        raise HTTPException(status_code=400, detail="Expense date is required")
+    if expense.expense_amount < 0:
+        raise HTTPException(status_code=400, detail="Expense amount cannot be negative")
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM vehicles WHERE id=%s", (expense.vehicle_id,))
+            if not cursor.fetchone():
+                raise HTTPException(status_code=404, detail="Vehicle not found")
+            cursor.execute(
+                "INSERT INTO vehicle_expenses (vehicle_id, expense_date, expense_amount) "
+                "VALUES (%s, %s, %s)",
+                (expense.vehicle_id, expense.expense_date, expense.expense_amount),
+            )
+    return {"message": "Vehicle expense saved successfully"}
+
+
+@app.get("/api/admin/vehicle-expenses")
+def list_vehicle_expenses(vehicle_id: int):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT ve.id, ve.vehicle_id, ve.expense_date, ve.expense_amount, "
+                "v.vehicle_name, v.vehicle_number "
+                "FROM vehicle_expenses ve "
+                "JOIN vehicles v ON v.id = ve.vehicle_id "
+                "WHERE ve.vehicle_id=%s "
+                "ORDER BY ve.expense_date DESC, ve.id DESC",
+                (vehicle_id,),
+            )
+            records = cursor.fetchall()
+    return [
+        {
+            **record,
+            "expense_amount": float(record["expense_amount"]),
+        }
+        for record in records
+    ]
+
+
+@app.delete("/api/admin/vehicle-expenses/{expense_id}")
+def delete_vehicle_expense(expense_id: int):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("DELETE FROM vehicle_expenses WHERE id=%s", (expense_id,))
+            if cursor.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Vehicle expense not found")
+    return {"message": "Vehicle expense deleted successfully"}
+
+
+@app.post("/api/admin/vehicle-expenses/delete-selected")
+def delete_selected_vehicle_expenses(selection: VehicleExpenseIds):
+    expense_ids = list(dict.fromkeys(selection.expense_ids))
+    if not expense_ids:
+        raise HTTPException(status_code=400, detail="No vehicle expenses selected")
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            placeholders = ", ".join(["%s"] * len(expense_ids))
+            cursor.execute(
+                f"DELETE FROM vehicle_expenses WHERE id IN ({placeholders})",
+                tuple(expense_ids),
+            )
+            deleted_count = cursor.rowcount
+    return {"message": f"{deleted_count} vehicle expenses deleted successfully"}
+
+
+@app.post("/api/admin/coconut-daily-updates")
+def add_coconut_daily_update(update: CoconutDailyUpdate):
+    if not update.update_date:
+        raise HTTPException(status_code=400, detail="Date is required")
+    if update.coconut_amount < 0 or update.daily_expense < 0 or update.market_amount < 0:
+        raise HTTPException(status_code=400, detail="Amounts cannot be negative")
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM coconut_daily_updates WHERE update_date=%s",
+                (update.update_date,),
+            )
+            if cursor.fetchone():
+                raise HTTPException(status_code=409, detail="A daily update already exists for this date")
+            cursor.execute(
+                "INSERT INTO coconut_daily_updates "
+                "(update_date, coconut_amount, daily_expense, market_amount, day_profit) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (
+                    update.update_date,
+                    update.coconut_amount,
+                    update.daily_expense,
+                    update.market_amount,
+                    update.market_amount - (update.coconut_amount + update.daily_expense),
+                ),
+            )
+    return {"message": "Daily update saved successfully"}
+
+
+@app.get("/api/admin/coconut-daily-updates")
+def list_coconut_daily_updates():
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id, update_date, coconut_amount, daily_expense, market_amount, day_profit "
+                "FROM coconut_daily_updates "
+                "ORDER BY update_date DESC, id DESC"
+            )
+            records = cursor.fetchall()
+    return [
+        {
+            **record,
+            "coconut_amount": float(record["coconut_amount"]),
+            "daily_expense": float(record["daily_expense"]),
+            "market_amount": float(record["market_amount"]),
+            "day_profit": float(record["day_profit"]),
+        }
+        for record in records
+    ]
+
+
+def serve_vehicle_pdf(vehicle_id: int, document_field: str):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"SELECT {document_field} FROM vehicles WHERE id=%s",
+                (vehicle_id,),
+            )
+            record = cursor.fetchone()
+    if not record or not record.get(document_field):
+        raise HTTPException(status_code=404, detail="PDF not found")
+
+    pdf_data = record[document_field]
+    if "," in pdf_data:
+        pdf_data = pdf_data.split(",", 1)[1]
+    try:
+        pdf_bytes = base64.b64decode(pdf_data)
+    except Exception as error:
+        raise HTTPException(status_code=500, detail="Unable to read saved PDF") from error
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": "inline"},
+    )
+
+
+@app.get("/api/admin/vehicles/{vehicle_id}/insurance-pdf")
+def get_vehicle_insurance_pdf(vehicle_id: int):
+    return serve_vehicle_pdf(vehicle_id, "insurance_pdf")
+
+
+@app.get("/api/admin/vehicles/{vehicle_id}/fc-pdf")
+def get_vehicle_fc_pdf(vehicle_id: int):
+    return serve_vehicle_pdf(vehicle_id, "fc_pdf")
 
 
 @app.get("/api/admin/attendance")
