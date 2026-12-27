@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import monkeyCoconutLogo from "../assets/monkey-coconut-logo.jpeg";
 
 function LabourDashboard() {
   const navigate = useNavigate();
@@ -11,21 +12,59 @@ function LabourDashboard() {
   const [advances, setAdvances] = useState([]);
   const [profilePicture, setProfilePicture] = useState("");
   const [message, setMessage] = useState("");
+  const [salarySearchDate, setSalarySearchDate] = useState("");
+  const [appliedSalarySearchDate, setAppliedSalarySearchDate] = useState("");
+  const [salaryPeriod, setSalaryPeriod] = useState("Day");
   const name = localStorage.getItem("labour_name") || "Labour";
   const email = localStorage.getItem("labour_email") || "";
-  const treeClimberCount = work.filter((item) => item.work_type === "Tree Climber").length;
-  const coconutLoaderCount = work.filter((item) => item.work_type === "Coconut Loader").length;
-  const totalWorkAssignments = treeClimberCount + coconutLoaderCount;
-  const treeClimberPercent = totalWorkAssignments ? (treeClimberCount / totalWorkAssignments) * 100 : 0;
-  const coconutLoaderPercent = totalWorkAssignments ? (coconutLoaderCount / totalWorkAssignments) * 100 : 0;
-  const pieBackground = totalWorkAssignments
-    ? `conic-gradient(#198348 0% ${treeClimberPercent}%, #e6a23c ${treeClimberPercent}% 100%)`
+  const totalAdvance = advances.reduce((total, item) => total + Number(item.amount || 0), 0);
+  const salaryReferenceDate = appliedSalarySearchDate
+    || salaries[0]?.payment_date
+    || "";
+  const filteredSalaries = salaryReferenceDate
+    ? salaries.filter((item) => {
+        if (!item.payment_date) return false;
+        if (salaryPeriod === "Day") return item.payment_date === salaryReferenceDate;
+
+        const reference = new Date(`${salaryReferenceDate}T00:00:00`);
+        const salaryDate = new Date(`${item.payment_date}T00:00:00`);
+        if (salaryPeriod === "Week") {
+          const start = new Date(reference);
+          start.setDate(reference.getDate() - 6);
+          return salaryDate >= start && salaryDate <= reference;
+        }
+        if (salaryPeriod === "Month") {
+          return salaryDate.getFullYear() === reference.getFullYear()
+            && salaryDate.getMonth() === reference.getMonth();
+        }
+        return salaryDate.getFullYear() === reference.getFullYear();
+      })
+    : salaries;
+  const filteredSalaryTotal = filteredSalaries.reduce(
+    (total, item) => total + Number(item.amount || 0),
+    0
+  );
+  const salaryPieBackground = filteredSalaries.length
+    ? "conic-gradient(#198348 0% 100%)"
+    : "conic-gradient(#dfe8df 0% 100%)";
+  const advancePieBackground = advances.length
+    ? "conic-gradient(#e6a23c 0% 100%)"
     : "conic-gradient(#dfe8df 0% 100%)";
   const logout = () => {
     localStorage.removeItem("labour_token");
     localStorage.removeItem("labour_name");
     localStorage.removeItem("labour_email");
     navigate("/labour-login");
+  };
+
+  const goToPreviousSection = () => {
+    if (activeSection === "Dashboard") {
+      navigate("/");
+      return;
+    }
+    setActiveSection("Dashboard");
+    setMenuOpen(false);
+    setMessage("");
   };
 
   useEffect(() => {
@@ -76,10 +115,12 @@ function LabourDashboard() {
             <span></span>
             <span></span>
           </button>
-          <h2>🌴 Monkey Cocunut Labours</h2>
+          <h2 className="dashboard-brand-title">
+            <img src={monkeyCoconutLogo} alt="Monkey Coconut Labours" />
+            <span>Monkey Cocunut Labours</span>
+          </h2>
         </div>
         <div className="dashboard-actions">
-          <button type="button" className="dashboard-back" onClick={() => navigate(-1)}>← Back</button>
           <button type="button" onClick={logout}>Logout</button>
         </div>
       </nav>
@@ -108,6 +149,16 @@ function LabourDashboard() {
       {menuOpen && <button type="button" className="sidebar-overlay" aria-label="Close menu" onClick={() => setMenuOpen(false)}></button>}
 
       <main className="dashboard-content">
+        {activeSection !== "Dashboard" && (
+          <button
+            type="button"
+            className="dashboard-main-back"
+            onClick={goToPreviousSection}
+            aria-label="Go to previous page"
+          >
+            ← Back
+          </button>
+        )}
         {activeSection === "Dashboard" ? (
           <>
             <h1>Welcome, {name}</h1>
@@ -126,22 +177,72 @@ function LabourDashboard() {
             </div>
             <div className="labour-dashboard-charts">
               <section className="labour-chart-card">
-                <h3>Work Assignment Distribution</h3>
+                <h3>Salary Distribution</h3>
                 <div className="pie-chart-content">
                   <div
                     className="labour-pie-chart"
-                    style={{ background: pieBackground }}
+                    style={{ background: salaryPieBackground }}
                     role="img"
-                    aria-label={`Tree Climber ${treeClimberCount}, Coconut Loader ${coconutLoaderCount}`}
+                    aria-label={`${salaryPeriod} salary Rs. ${filteredSalaryTotal.toFixed(2)}`}
                   >
                     <div className="pie-chart-center">
-                      <strong>{totalWorkAssignments}</strong>
-                      <span>Assignments</span>
+                      <strong>Rs. {filteredSalaryTotal.toFixed(0)}</strong>
+                      <span>Salary</span>
                     </div>
                   </div>
                   <div className="chart-legend">
-                    <p><span className="legend-dot tree-climber"></span><strong>Tree Climber</strong><b>{treeClimberCount}</b></p>
-                    <p><span className="legend-dot coconut-loader"></span><strong>Coconut Loader</strong><b>{coconutLoaderCount}</b></p>
+                    <p><span className="legend-dot salary"></span><strong>{salaryPeriod} Salary</strong><b>Rs. {filteredSalaryTotal.toFixed(2)}</b></p>
+                    <p><span></span><strong>Records</strong><b>{filteredSalaries.length}</b></p>
+                  </div>
+                </div>
+                <div className="salary-chart-filter">
+                  <div className="salary-chart-date-search">
+                    <label>
+                      <span>Select Date</span>
+                      <input
+                        type="date"
+                        value={salarySearchDate}
+                        onChange={(event) => setSalarySearchDate(event.target.value)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setAppliedSalarySearchDate(salarySearchDate)}
+                    >
+                      Search
+                    </button>
+                  </div>
+                  <div className="salary-chart-periods" aria-label="Salary period">
+                    {["Day", "Week", "Month", "Year"].map((period) => (
+                      <button
+                        type="button"
+                        key={period}
+                        className={salaryPeriod === period ? "active" : ""}
+                        onClick={() => setSalaryPeriod(period)}
+                      >
+                        {period}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+              <section className="labour-chart-card">
+                <h3>Advance Distribution</h3>
+                <div className="pie-chart-content">
+                  <div
+                    className="labour-pie-chart"
+                    style={{ background: advancePieBackground }}
+                    role="img"
+                    aria-label={`Total advance Rs. ${totalAdvance.toFixed(2)}`}
+                  >
+                    <div className="pie-chart-center">
+                      <strong>Rs. {totalAdvance.toFixed(0)}</strong>
+                      <span>Advance</span>
+                    </div>
+                  </div>
+                  <div className="chart-legend">
+                    <p><span className="legend-dot advance"></span><strong>Total Advance</strong><b>Rs. {totalAdvance.toFixed(2)}</b></p>
+                    <p><span></span><strong>Records</strong><b>{advances.length}</b></p>
                   </div>
                 </div>
               </section>

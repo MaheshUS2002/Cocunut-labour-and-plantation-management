@@ -2099,6 +2099,78 @@ footer small {
   background: #e6a23c;
 }
 
+.legend-dot.salary {
+  background: #198348;
+}
+
+.legend-dot.advance {
+  background: #e6a23c;
+}
+
+.salary-chart-filter {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: end;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.salary-chart-date-search {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.salary-chart-date-search label {
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #43584a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.salary-chart-date-search input {
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #d7e2d7;
+  border-radius: 7px;
+  background: white;
+  color: #43584a;
+}
+
+.salary-chart-date-search button,
+.salary-chart-periods button {
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d7e2d7;
+  border-radius: 7px;
+  background: #f4faf4;
+  color: #176b3a;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.salary-chart-date-search button {
+  border-color: #198348;
+  background: #198348;
+  color: white;
+}
+
+.salary-chart-periods {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.salary-chart-periods button.active {
+  border-color: #198348;
+  background: #198348;
+  color: white;
+}
+
 .labour-bar-chart {
   min-height: 185px;
   display: flex;
