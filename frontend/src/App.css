@@ -239,13 +239,20 @@ body {
 
 .about {
   text-align: center;
-  padding: 75px 20px 35px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 82px 20px 38px;
 }
 
 .about h2,
 .login-section h2 {
   font-size: 34px;
   margin: 18px 0;
+}
+
+.about h2 {
+  color: #173d2a;
+  letter-spacing: -0.8px;
 }
 
 .about p,
@@ -255,39 +262,90 @@ body {
 }
 
 .features {
-  padding: 35px 8% 85px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 34px 20px 90px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
+  gap: 24px;
 }
 
 .feature-card {
-  padding: 30px 25px;
+  min-height: 245px;
+  padding: 30px;
   background: white;
   border: 1px solid #e5eee5;
-  border-radius: 15px;
-  transition: 0.3s;
+  border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(24, 59, 42, 0.055);
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.feature-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 30px;
+  right: 30px;
+  height: 3px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(90deg, #198848, #a7cf83);
 }
 
 .feature-card:hover,
 .login-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 30px #183b2a12;
+  transform: translateY(-5px);
+  box-shadow: 0 16px 36px rgba(24, 59, 42, 0.11);
+  border-color: #d3e5d4;
 }
 
 .feature-icon {
-  font-size: 32px;
-  margin-bottom: 18px;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  display: grid;
+  place-items: center;
+  margin-top: 6px;
+  border-radius: 14px;
+  background: #edf7ec;
+  color: #1b7e46;
+  border: 1px solid #dbeada;
+}
+
+.feature-icon svg {
+  width: 27px;
+  height: 27px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.feature-number {
+  display: block;
+  margin: 5px 0 12px;
+  color: #9aaa9e;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
 }
 
 .feature-card h3 {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  color: #1d3e2d;
+  font-size: 19px;
 }
 
 .feature-card p,
 .login-card p {
   color: #748277;
-  line-height: 1.7;
+  line-height: 1.65;
+  font-size: 15px;
 }
 
 .login-section {
@@ -375,6 +433,24 @@ footer small {
   place-items: center;
   padding: 24px;
   background: linear-gradient(135deg, #edf8ed, #f8faf5);
+}
+
+.admin-auth-page {
+  background-image:
+    linear-gradient(rgba(12, 66, 43, 0.28), rgba(12, 66, 43, 0.28)),
+    url("./assets/admin-login-background.jpeg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.labour-auth-page {
+  background-image:
+    linear-gradient(rgba(12, 66, 43, 0.28), rgba(12, 66, 43, 0.28)),
+    url("./assets/admin-login-background.jpeg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .auth-card {
@@ -580,6 +656,28 @@ footer small {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.dashboard-register-link {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid #cfe3d2;
+  border-radius: 999px;
+  background: #f4faf4;
+  color: #198348;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.dashboard-register-link:hover {
+  background: #e8f4e9;
+  border-color: #acd1b2;
 }
 
 .dashboard-nav .dashboard-back {
@@ -1515,6 +1613,11 @@ footer small {
   color: white;
   font-weight: bold;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.labour-profile-actions .labour-message-button {
+  background: #2478b5;
 }
 
 .labour-profile-actions .labour-delete-button,
@@ -2964,6 +3067,31 @@ footer small {
 }
 
 @media (max-width: 600px) {
+  .dashboard-nav {
+    height: auto;
+    min-height: 82px;
+    padding: 14px 18px;
+  }
+
+  .dashboard-brand-title span {
+    display: none;
+  }
+
+  .dashboard-actions {
+    gap: 6px;
+  }
+
+  .dashboard-register-link {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .dashboard-nav button {
+    min-height: 40px;
+    padding: 10px 12px;
+  }
+
   .farm-record-search {
     flex-direction: column;
   }

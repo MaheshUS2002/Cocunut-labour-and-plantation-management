@@ -35,7 +35,7 @@ function LabourLogin() {
   };
 
   return (
-    <div className="auth-page">
+    <div className="auth-page labour-auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
         <button type="button" className="back-button" onClick={() => navigate("/")}>
           ← Back

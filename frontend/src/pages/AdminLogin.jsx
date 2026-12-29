@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 function AdminLogin() {
   const navigate = useNavigate();
@@ -44,8 +44,8 @@ function AdminLogin() {
   };
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
+    <div className="auth-page admin-auth-page">
+      <form className="auth-card" onSubmit={handleSubmit} autoComplete="off">
         <button type="button" className="back-button" onClick={() => navigate("/")}>
           ← Back
         </button>
@@ -54,17 +54,21 @@ function AdminLogin() {
 
         <input
           type="email"
+          name="admin-login-email"
           placeholder="Email Address"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          autoComplete="off"
           required
         />
 
         <input
           type="password"
+          name="admin-login-password"
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          autoComplete="off"
           required
         />
 
@@ -73,10 +77,6 @@ function AdminLogin() {
         <button type="submit" disabled={loading}>
           {loading ? "Logging in..." : "Login"}
         </button>
-
-        <p>
-          New admin? <Link to="/admin-register">Register here</Link>
-        </p>
       </form>
     </div>
   );

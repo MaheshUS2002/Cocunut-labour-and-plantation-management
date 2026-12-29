@@ -2,6 +2,10 @@ import hashlib
 import os
 import secrets
 import base64
+import smtplib
+import ssl
+import socket
+from email.message import EmailMessage
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -48,6 +52,10 @@ class LabourAdminUpdate(BaseModel):
 class LabourLogin(BaseModel):
     phone: str
     password: str
+
+
+class LabourMail(BaseModel):
+    email: str
 
 
 class LabourProfileUpdate(BaseModel):
@@ -587,6 +595,55 @@ def delete_labour_by_admin(labour_id: int):
             if cursor.rowcount == 0:
                 raise HTTPException(status_code=404, detail="Labour not found")
     return {"message": "Labour deleted successfully"}
+
+
+@app.post("/api/admin/labours/send-mail")
+def send_labour_mail(payload: LabourMail):
+    recipient = payload.email.strip().lower()
+    sender = os.getenv("GMAIL_SENDER_EMAIL", "").strip()
+    app_password = os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+
+    if not recipient:
+        raise HTTPException(status_code=400, detail="A valid labour email address is required")
+    if not sender or not app_password:
+        raise HTTPException(status_code=500, detail="Gmail sender credentials are not configured")
+
+    email = EmailMessage()
+    email["From"] = f"Monkey Coconut Management Team <{sender}>"
+    email["To"] = recipient
+    email["Subject"] = "Tomorrow Work Reminder"
+    email.set_content(
+        "Monkey Coconut Management Team..!!\n\n"
+        "Tommorow work is there...My dear Boyy ! Get ready .....!"
+    )
+
+    try:
+        ssl_context = ssl.create_default_context()
+        ssl_context.check_hostname = False
+        smtp_ips = list(dict.fromkeys(
+            [info[4][0] for info in socket.getaddrinfo("smtp.gmail.com", 465, socket.AF_INET)]
+        ))
+        sent = False
+        last_error = None
+        for smtp_ip in smtp_ips:
+            try:
+                with smtplib.SMTP_SSL(smtp_ip, 465, context=ssl_context, timeout=30) as smtp:
+                    smtp.login(sender, app_password)
+                    smtp.send_message(email)
+                sent = True
+                break
+            except (smtplib.SMTPException, OSError, TimeoutError) as error:
+                last_error = error
+        if not sent:
+            raise last_error or Exception("Unable to connect to Gmail SMTP")
+    except smtplib.SMTPAuthenticationError:
+        raise HTTPException(status_code=401, detail="Gmail authentication failed. Check the sender email and app password.")
+    except smtplib.SMTPException as error:
+        raise HTTPException(status_code=502, detail=f"Unable to send email: {error}")
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Unable to connect to Gmail SMTP: {error}")
+
+    return {"message": "Email sent successfully", "recipient": recipient}
 
 
 @app.get("/api/labour/profile")

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import monkeyCoconutLogo from "../assets/monkey-coconut-logo.jpeg";
 
 function AdminDashboard() {
@@ -591,15 +591,9 @@ function AdminDashboard() {
     setAdminMessage("");
     setLabourAccountMessage("");
     try {
-      const generatedName = labourAccountForm.name
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, ".")
-        .replace(/^\.+|\.+$/g, "");
-      const generatedPhone = labourAccountForm.phone.replace(/\D/g, "");
       const accountData = {
         ...labourAccountForm,
-        email: `${generatedName || "labour"}.${generatedPhone || "worker"}@plantation.local`
+        email: labourAccountForm.email.trim().toLowerCase()
       };
       const response = await fetch("http://127.0.0.1:8000/api/admin/labours", {
         method: "POST",
@@ -654,6 +648,28 @@ function AdminDashboard() {
       if (!response.ok) throw new Error(data.detail || "Unable to delete labour");
       setLabourAccountMessage("Labour account deleted successfully.");
       setLabours((current) => current.filter((item) => item.id !== labour.id));
+    } catch (error) {
+      setLabourAccountMessage(error.message);
+    }
+  };
+
+  const sendTomorrowWorkEmail = async (labour) => {
+    const email = (labour.email || "").trim();
+    if (!email) {
+      setLabourAccountMessage("This labour does not have a valid email address.");
+      return;
+    }
+
+    setLabourAccountMessage("Sending email...");
+    try {
+      const response = await fetch("http://127.0.0.1:8001/api/admin/labours/send-mail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Unable to send email");
+      setLabourAccountMessage(`Email sent successfully to ${data.recipient}.`);
     } catch (error) {
       setLabourAccountMessage(error.message);
     }
@@ -937,6 +953,7 @@ function AdminDashboard() {
           </h2>
         </div>
         <div className="dashboard-actions">
+          <Link className="dashboard-register-link" to="/admin-register">Register New Admin</Link>
           <button type="button" onClick={logout}>Logout</button>
         </div>
       </nav>
@@ -1066,6 +1083,13 @@ function AdminDashboard() {
                 required
               />
               <input
+                type="email"
+                placeholder="Email Address"
+                value={labourAccountForm.email}
+                onChange={(event) => setLabourAccountForm({ ...labourAccountForm, email: event.target.value })}
+                required
+              />
+              <input
                 type="password"
                 placeholder="Create Password"
                 value={labourAccountForm.password}
@@ -1125,22 +1149,27 @@ function AdminDashboard() {
                       <th>ID</th>
                       <th>Full Name</th>
                       <th>Phone Number</th>
+                      <th>Email Address</th>
                       <th>Password</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {labours.length === 0 ? (
-                      <tr><td colSpan="5" className="empty-table">No registered labours found.</td></tr>
+                      <tr><td colSpan="6" className="empty-table">No registered labours found.</td></tr>
                     ) : (
                       labours.map((labour) => (
                         <tr key={labour.id}>
                           <td>{labour.id}</td>
                           <td>{labour.name}</td>
                           <td>{labour.phone}</td>
+                          <td>{labour.email || "Not available"}</td>
                           <td>{labour.password || "Not available"}</td>
                           <td>
                             <div className="labour-profile-actions">
+                              <button type="button" className="labour-message-button" onClick={() => sendTomorrowWorkEmail(labour)}>
+                                Send Mail
+                              </button>
                               <button type="button" onClick={() => setEditingLabour({ ...labour })}>Edit</button>
                               <button type="button" className="labour-delete-button" onClick={() => deleteLabour(labour)}>Delete</button>
                             </div>

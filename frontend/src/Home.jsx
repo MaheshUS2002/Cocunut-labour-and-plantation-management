@@ -98,39 +98,69 @@ function App() {
 
       <section className="features" id="features">
         <div className="feature-card">
-          <div className="feature-icon">👨‍🌾</div>
-          <h3>Farmer Management</h3>
-          <p>Maintain and manage farmer details and farm information.</p>
+          <div className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+          </div>
+          <div>
+            <span className="feature-number">01</span>
+            <h3>Farmer Management</h3>
+            <p>Maintain accurate farmer profiles, land details and ownership records from one central workspace.</p>
+          </div>
         </div>
 
         <div className="feature-card">
-          <div className="feature-icon">👷</div>
-          <h3>Labour Management</h3>
-          <p>Manage labour profiles, work assignments and records.</p>
+          <div className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M22 11h-6" /></svg>
+          </div>
+          <div>
+            <span className="feature-number">02</span>
+            <h3>Labour Management</h3>
+            <p>Organise labour information, daily assignments, attendance and work history with ease.</p>
+          </div>
         </div>
 
         <div className="feature-card">
-          <div className="feature-icon">🌴</div>
-          <h3>Farm Records</h3>
-          <p>Keep farm details and plantation records organised.</p>
+          <div className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01" /></svg>
+          </div>
+          <div>
+            <span className="feature-number">03</span>
+            <h3>Farm Records</h3>
+            <p>Keep plantation locations, farm details and related operational records securely organised.</p>
+          </div>
         </div>
 
         <div className="feature-card">
-          <div className="feature-icon">🥥</div>
-          <h3>Harvesting Records</h3>
-          <p>Track coconut harvesting activities and production.</p>
+          <div className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-5-7-13-7-13S5 10 5 15a7 7 0 0 0 7 7ZM8.5 15.5c0 2 1.5 3.5 3.5 3.5" /></svg>
+          </div>
+          <div>
+            <span className="feature-number">04</span>
+            <h3>Harvesting Records</h3>
+            <p>Track harvesting schedules, coconut production and daily yield with dependable records.</p>
+          </div>
         </div>
 
         <div className="feature-card">
-          <div className="feature-icon">💰</div>
-          <h3>Labour Payments</h3>
-          <p>Manage labour salaries, payments and attendance.</p>
+          <div className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>
+          </div>
+          <div>
+            <span className="feature-number">05</span>
+            <h3>Labour Payments</h3>
+            <p>Record salaries and advances, monitor payment status and maintain clear financial histories.</p>
+          </div>
         </div>
 
         <div className="feature-card">
-          <div className="feature-icon">📊</div>
-          <h3>Expenses & Reports</h3>
-          <p>Monitor farm expenses and view management reports.</p>
+          <div className="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-4 3 3 5-7M18 8h1v1" /></svg>
+          </div>
+          <div>
+            <span className="feature-number">06</span>
+            <h3>Expenses & Reports</h3>
+            <p>Monitor farm expenses and review management-ready reports for informed decisions.</p>
+          </div>
         </div>
       </section>
 

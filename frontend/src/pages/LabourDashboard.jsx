@@ -265,6 +265,7 @@ function LabourDashboard() {
               <div className="profile-details">
                 <p><span>Full Name</span><strong>{profile?.name || name}</strong></p>
                 <p><span>Phone</span><strong>{profile?.phone || "-"}</strong></p>
+                <p><span>Email</span><strong>{profile?.email || email || "-"}</strong></p>
                 <p><span>Assigned Work</span><strong>{profile?.assigned_work || "Not assigned"}</strong></p>
               </div>
             </div>
